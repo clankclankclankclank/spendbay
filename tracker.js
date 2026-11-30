@@ -72,6 +72,16 @@ function label(text) {
   return item;
 }
 
+// Resolve a theme variable (which may use light-dark()) to a color the canvas understands.
+function cssColor(name) {
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:absolute;visibility:hidden;color:var(' + name + ')';
+  document.body.append(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value || '#888';
+}
+
 function renderTrend() {
   const months = new Map();
   for (const row of transactions) {
@@ -80,8 +90,8 @@ function renderTrend() {
   }
   const trend = [...months].reverse().map(([month, rows]) => [month, totals(rows)]);
   renderAnimatedGraph(byId('cash-flow-graph'), [
-    {label:'Income', color:'#69c99a', values:trend.map(([, data]) => data.income)},
-    {label:'Expenses', color:'#efa0a0', values:trend.map(([, data]) => data.expenses)}
+    {label:'Money in', color:cssColor('--positive'), values:trend.map(([, data]) => data.income)},
+    {label:'Money out', color:cssColor('--negative'), values:trend.map(([, data]) => data.expenses)}
   ], format);
   const peak = trend.reduce((max, [, data]) => Math.max(max, data.income, data.expenses), 1);
   byId('trend').replaceChildren(...trend.map(([month, data]) => {
@@ -115,7 +125,7 @@ function renderTrend() {
   }));
 }
 
-const palette = ['#4e806a', '#be795f', '#8b77ad', '#b09a52', '#6888a3', '#aa727d', '#7d807b'];
+const palette = ['#3f7a62', '#b9603f', '#7a68a8', '#b8963d', '#4f7f9e', '#a55d6c', '#7d807b'];
 
 function renderSpending(categories, expenses) {
   const wheel = byId('spending-wheel');
@@ -165,15 +175,37 @@ function renderTransactions(rows) {
   const query = byId('search').value.trim().toLowerCase();
   const matches = rows.filter(row => (!selectedCategory || row.category === selectedCategory) &&
     [row.description, row.category, row.subcategory].join(' ').toLowerCase().includes(query));
-  byId('result-count').textContent = matches.length + ' of ' + rows.length + ' transactions';
+  byId('result-count').textContent = matches.length + ' of ' + rows.length + ' entries';
+  // Running balance for the whole period, oldest entry first, like a passbook.
+  const balance = new Map();
+  let running = 0;
+  for (const row of [...rows].sort((a, b) => a.date.localeCompare(b.date) || rows.indexOf(b) - rows.indexOf(a))) {
+    running += row.amount;
+    balance.set(row, running);
+  }
   const fragment = document.createDocumentFragment();
   for (const row of matches) {
     const tr = fragment.appendChild(document.createElement('tr'));
-    for (const value of [row.date, row.description, [row.category, row.subcategory].filter(Boolean).join(' / '), format(row.amount)]) {
-      tr.insertCell().textContent = value;
-    }
-    tr.lastElementChild.className = row.amount < 0 ? 'negative' : 'positive';
+    const date = tr.insertCell();
+    date.className = 'date';
+    date.textContent = row.date;
+    const description = tr.insertCell();
+    description.className = 'desc';
+    description.textContent = row.description;
+    const category = tr.insertCell();
+    category.className = 'cat';
+    category.textContent = [row.category, row.subcategory].filter(Boolean).join(' / ');
+    const debit = tr.insertCell();
+    debit.className = 'num negative';
+    debit.textContent = row.amount < 0 ? format(-row.amount) : '';
+    const credit = tr.insertCell();
+    credit.className = 'num positive';
+    credit.textContent = row.amount >= 0 ? format(row.amount) : '';
+    const total = tr.insertCell();
+    total.className = 'num balance' + (balance.get(row) < 0 ? ' negative' : '');
+    total.textContent = format(balance.get(row));
     const actions = tr.insertCell();
+    actions.className = 'row-actions';
     for (const [text, callback] of [['Edit', () => editEntry(row)], ['Delete', () => deleteEntry(row)]]) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -186,10 +218,23 @@ function renderTransactions(rows) {
   }
   if (!matches.length) {
     const cell = fragment.appendChild(document.createElement('tr')).insertCell();
-    cell.colSpan = 5;
-    cell.textContent = 'No matching transactions.';
+    cell.colSpan = 7;
+    cell.className = 'none';
+    cell.textContent = 'No matching entries.';
   }
   byId('transactions').replaceChildren(fragment);
+  const summary = totals(rows);
+  const foot = document.createElement('tr');
+  const caption = foot.insertCell();
+  caption.colSpan = 3;
+  caption.textContent = 'Closing balance';
+  for (const [value, kind] of [[summary.expenses, 'negative'], [summary.income, 'positive'], [summary.net, summary.net < 0 ? 'negative' : '']]) {
+    const cell = foot.insertCell();
+    cell.className = 'num ' + kind;
+    cell.textContent = format(value);
+  }
+  foot.insertCell();
+  byId('ledger-foot').replaceChildren(...(rows.length ? [foot] : []));
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -252,6 +297,7 @@ function renderMonthlyReview() {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
+    button.className = 'stamp';
     button.textContent = name;
     button.onclick = () => {
       byId('review-detail-title').textContent = name + ' transactions';
@@ -260,6 +306,7 @@ function renderMonthlyReview() {
       for (const row of [...rows].sort((a, b) => b.date.localeCompare(a.date))) {
         const line = table.insertRow();
         for (const value of [row.date, row.description, format(row.amount)]) line.insertCell().textContent = value;
+        line.lastElementChild.className = 'num ' + (row.amount < 0 ? 'negative' : 'positive');
       }
       byId('review-detail').hidden = false;
     };
@@ -376,6 +423,7 @@ themeButton.addEventListener('click', () => {
   root.dataset.theme = currentTheme() === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem('finance-theme', root.dataset.theme); } catch {}
   labelTheme();
+  if (transactions.length) renderTrend();
 });
 systemDark.addEventListener('change', labelTheme);
 labelTheme();
