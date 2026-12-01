@@ -367,3 +367,6 @@ th[aria-sort="ascending"] .sort::after { content: "↑"; opacity: .9; }
   .ledger-table td, .ledger-table th { padding: .3rem .4rem; }
   tr { break-inside: avoid; }
 }
+
+.top-right { display: inline-flex; align-items: center; gap: 1.1rem; }
+.top { align-items: center; }
