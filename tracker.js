@@ -52,6 +52,8 @@ let isSampleLedger = false;
 let loadVersion = 0;
 let activeImport = 0;
 let selectedCategory = '';
+let sortKey = 'date';
+let sortAscending = false;
 
 function totals(rows) {
   let income = 0;
@@ -175,6 +177,16 @@ function renderTransactions(rows) {
   const query = byId('search').value.trim().toLowerCase();
   const matches = rows.filter(row => (!selectedCategory || row.category === selectedCategory) &&
     [row.description, row.category, row.subcategory].join(' ').toLowerCase().includes(query));
+  const order = {
+    date: (a, b) => b.date.localeCompare(a.date),
+    debit: (a, b) => (Math.min(a.amount, 0) - Math.min(b.amount, 0)) || b.date.localeCompare(a.date),
+    credit: (a, b) => (Math.max(b.amount, 0) - Math.max(a.amount, 0)) || b.date.localeCompare(a.date)
+  }[sortKey];
+  matches.sort((a, b) => sortAscending ? order(b, a) : order(a, b));
+  for (const button of document.querySelectorAll('.sort')) {
+    const active = button.dataset.sort === sortKey;
+    button.closest('th').setAttribute('aria-sort', active ? (sortAscending ? 'ascending' : 'descending') : 'none');
+  }
   byId('result-count').textContent = matches.length + ' of ' + rows.length + ' entries';
   // Running balance for the whole period, oldest entry first, like a passbook.
   const balance = new Map();
@@ -407,6 +419,15 @@ for (const button of document.querySelectorAll('[data-sample]')) {
 }
 byId('month').addEventListener('change', () => renderMonth());
 byId('search').addEventListener('input', () => renderTransactions(selectedRows()));
+// Column sorting: first click sorts largest/newest first, a second click reverses it.
+for (const button of document.querySelectorAll('.sort')) {
+  button.addEventListener('click', () => {
+    sortAscending = sortKey === button.dataset.sort ? !sortAscending : false;
+    sortKey = button.dataset.sort;
+    renderTransactions(selectedRows());
+  });
+}
+byId('print').addEventListener('click', () => window.print());
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 const themeButton = byId('theme');

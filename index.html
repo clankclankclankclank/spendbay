@@ -22,10 +22,10 @@
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     } catch {}
   </script>
-  <link rel="stylesheet" href="tracker.css?v=7">
+  <link rel="stylesheet" href="tracker.css?v=8">
   <script src="csv.js" defer></script>
   <script defer src="animated-graph.js?v=7"></script>
-  <script src="tracker.js?v=7" defer></script>
+  <script src="tracker.js?v=8" defer></script>
   <link rel="stylesheet" href="fuse-button.css">
   <link rel="stylesheet" href="stepper.css">
   <script defer src="stepper.js"></script>
@@ -115,7 +115,7 @@
       <section class="statement" aria-labelledby="overview-title">
         <div class="filters">
           <h2 id="overview-title">Statement</h2>
-          <label>Period <select id="month"></select></label>
+          <div class="statement-tools"><label>Period <select id="month"></select></label><button type="button" class="link-button" id="print">Print statement</button></div>
         </div>
         <dl class="metrics">
           <div class="credit"><dt>Money in</dt><dd id="income"></dd></div>
@@ -142,7 +142,7 @@
           <p id="result-count" class="format"></p>
           <div class="table-scroll" tabindex="0" role="region" aria-label="Transactions table">
             <table class="ledger-table">
-              <thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col" class="num">Debit</th><th scope="col" class="num">Credit</th><th scope="col" class="num">Balance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th scope="col" aria-sort="descending"><button type="button" class="sort" data-sort="date">Date</button></th><th scope="col">Description</th><th scope="col">Category</th><th scope="col" class="num"><button type="button" class="sort" data-sort="debit">Debit</button></th><th scope="col" class="num"><button type="button" class="sort" data-sort="credit">Credit</button></th><th scope="col" class="num">Balance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody id="transactions"></tbody>
               <tfoot id="ledger-foot"></tfoot>
             </table>

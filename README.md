@@ -35,3 +35,11 @@ python3 -m http.server 8000
 ```
 
 Open [localhost:8000](http://localhost:8000). The app uses HTML, CSS, and JavaScript and runs without a build step.
+
+## Tests
+
+The CSV parser has tests for the sample files, date order detection, quoted fields, and debit/credit conflicts:
+
+```sh
+node --test tests/
+```
