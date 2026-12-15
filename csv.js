@@ -79,7 +79,7 @@ function chooseCurrency(rows, keys, headings, fallback) {
 
 function mapHeader(row) {
   const headers = row.map(value => value.replace(/(?:\s|\()([a-z]{3})\)?\s*$/i, (match, code) =>
-    currencyCodes.has(code.toUpperCase()) ? '' : match
+    currencyCodes.has(code.toUpperCase()) && value.slice(0, -match.length).trim() ? '' : match
   ).toLowerCase().replace(/[^a-z0-9]/g, ''));
   return Object.fromEntries(Object.entries(csvAliases).map(([key, aliases]) => [
     key, aliases.map(alias => headers.indexOf(alias)).find(index => index >= 0) ?? -1
