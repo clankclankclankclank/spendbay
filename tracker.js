@@ -906,8 +906,8 @@ byId('backup-form').onsubmit = async event => {
         catch { backupStatus.textContent = 'Rules could not be saved to this browser.'; }
       });
       renderRules();
-      saveRules();
-      backupStatus.textContent = 'Backup restored.';
+      try { saveRules(); backupStatus.textContent = 'Backup restored.'; }
+      catch { backupStatus.textContent = 'Ledger restored; merchant rules are available in this session but could not be saved.'; }
     }
     form.reset();
   } catch (error) {
